@@ -1,26 +1,32 @@
 'use strict';
 
-let tickHandle = null;
+let _tick = null;
 
 function startGame() {
-  state.reset();
+  // Clear any running game
+  if (_tick) { clearInterval(_tick); _tick = null; }
 
-  // Start with one of each of three iconic classes
+  // Reset state and hide game over screen
+  state.reset();
+  document.getElementById('gameover').classList.add('hidden');
+  document.getElementById('assign-sheet').classList.add('hidden');
+
+  // Starting roster — one of each iconic class
   ['exorcist', 'shadowwalker', 'pyromancer'].forEach(cls => {
     state.hunters.push(createHunter(cls));
   });
 
   generateRecruitPool();
-  addEventLog('⚔️ Earth Defense Command is online. Defend humanity!', 'info');
+  addEventLog('⚔️ Earth Defense Command online. Defend Montréal!', 'info');
 
-  if (tickHandle) clearInterval(tickHandle);
-  tickHandle = setInterval(() => {
+  // First render
+  ui.render();
+
+  // Game loop — 1 second ticks
+  _tick = setInterval(() => {
     gameTick();
     ui.render();
   }, 1000);
-
-  ui.render();
-  ui.renderRecruits();
 }
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -2,171 +2,121 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Demon Hunt — Manager</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Demon Hunt — Montréal</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<div id="app">
 
-  <!-- ── Header ──────────────────────────────────────────── -->
-  <header id="game-header">
-    <div class="header-brand">
-      <h1>⚔ DEMON HUNT</h1>
-      <span class="brand-sub">Earth Defense Command</span>
+  <!-- ── Full-screen map base ── -->
+  <div id="map"></div>
+
+  <!-- ── Top HUD ── -->
+  <div id="hud">
+    <div class="hud-brand">⚔ DEMON HUNT</div>
+    <div class="hud-res-row">
+      <span class="hud-res">💎 <span id="h-shards">0</span></span>
+      <span class="hud-res" id="h-def-wrap">🏰 <span id="h-defense">100%</span></span>
+      <span class="hud-res">📅 Day <span id="h-day">1</span></span>
     </div>
-    <div class="resources">
-      <div class="res-item">
-        <span class="res-icon">💎</span>
-        <span class="res-label">Shards</span>
-        <span class="res-value" id="res-shards">0</span>
-      </div>
-      <div class="res-item defense-item">
-        <span class="res-icon">🏰</span>
-        <span class="res-label">City Defense</span>
-        <span class="res-value" id="res-defense">100%</span>
-        <div class="defense-bar">
-          <div class="defense-bar-fill" id="defense-bar-fill" style="width:100%"></div>
-        </div>
-      </div>
-      <div class="res-item">
-        <span class="res-icon">📅</span>
-        <span class="res-label">Day</span>
-        <span class="res-value" id="res-day">1</span>
-      </div>
+  </div>
+  <div id="def-bar"><div id="def-bar-fill"></div></div>
+
+  <!-- ── Invasion tray (bottom) ── -->
+  <div id="invasion-tray">
+    <div id="tray-header">
+      <span id="tray-label">Active Invasions</span>
+      <span id="tray-count" class="count-zero">0</span>
     </div>
-  </header>
+    <div id="tray-cards"></div>
+  </div>
 
-  <!-- ── Navigation ──────────────────────────────────────── -->
-  <nav id="game-nav">
-    <button class="nav-btn active" data-tab="hunters">⚔ Hunters</button>
-    <button class="nav-btn" data-tab="missions">
-      🔥 Missions
-      <span id="mission-alert" class="alert-badge hidden">0</span>
-    </button>
-    <button class="nav-btn" data-tab="recruit">📋 Recruit</button>
-    <button class="nav-btn" data-tab="map">🗺 Montreal</button>
-    <button class="nav-btn" data-tab="log">📜 Log</button>
-  </nav>
+  <!-- ── Side panels ── -->
+  <div id="panel-hunters" class="side-panel">
+    <div class="panel-head">
+      <span>⚔ Hunter Roster</span>
+      <button class="btn-close" onclick="ui.closePanel()">✕</button>
+    </div>
+    <div id="list-hunters" class="panel-body"></div>
+  </div>
 
-  <!-- ── Main content ─────────────────────────────────────── -->
-  <main id="game-main">
+  <div id="panel-recruit" class="side-panel">
+    <div class="panel-head">
+      <span>📋 Recruitment</span>
+      <button class="btn-close" onclick="ui.closePanel()">✕</button>
+    </div>
+    <div class="panel-body">
+      <button id="refresh-btn" class="btn-secondary w-full">🔄 Refresh (💎 200 shards)</button>
+      <div id="list-recruit"></div>
+    </div>
+  </div>
 
-    <!-- Hunters -->
-    <section id="tab-hunters" class="tab-content active">
-      <div class="tab-header">
-        <h2>Hunter Roster</h2>
-        <span class="count-pill" id="hunter-count">0 hunters</span>
-      </div>
-      <div class="card-grid" id="hunter-grid"></div>
-    </section>
+  <div id="panel-log" class="side-panel">
+    <div class="panel-head">
+      <span>📜 Event Log</span>
+      <button class="btn-close" onclick="ui.closePanel()">✕</button>
+    </div>
+    <div id="list-log" class="panel-body"></div>
+  </div>
 
-    <!-- Missions -->
-    <section id="tab-missions" class="tab-content">
-      <div class="tab-header">
-        <h2>Active Invasions</h2>
-      </div>
-      <div class="mission-list" id="mission-list"></div>
-    </section>
+  <!-- ── FAB buttons ── -->
+  <div id="fabs">
+    <button class="fab" id="fab-hunters" onclick="ui.togglePanel('panel-hunters')" title="Hunters">⚔</button>
+    <button class="fab" id="fab-recruit" onclick="ui.togglePanel('panel-recruit')" title="Recruit">📋</button>
+    <button class="fab" id="fab-log"     onclick="ui.togglePanel('panel-log')"     title="Log">📜</button>
+  </div>
 
-    <!-- Recruit -->
-    <section id="tab-recruit" class="tab-content">
-      <div class="tab-header">
-        <h2>Recruitment Center</h2>
-        <button id="refresh-recruits-btn" class="btn-secondary">
-          🔄 Refresh <span class="refresh-cost">(💎 <span id="refresh-cost">200</span>)</span>
-        </button>
-      </div>
-      <div class="card-grid" id="recruit-grid"></div>
-    </section>
-
-    <!-- Montreal Map -->
-    <section id="tab-map" class="tab-content">
-      <div class="tab-header">
-        <h2>Montréal Invasion Map</h2>
-      </div>
-      <div class="map-wrapper">
-        <div class="map-legend">
-          <div class="legend-item"><div class="legend-dot" style="background:#cc2244;box-shadow:0 0 6px #cc2244"></div> Active invasion</div>
-          <div class="legend-item"><div class="legend-dot" style="background:#3498db"></div> Mission in progress</div>
-          <div class="legend-item">Click a marker to assign hunters</div>
-        </div>
-        <div id="game-map"></div>
-      </div>
-    </section>
-
-    <!-- Log -->
-    <section id="tab-log" class="tab-content">
-      <div class="tab-header">
-        <h2>Mission Log</h2>
-        <button id="clear-log-btn" class="btn-secondary">Clear</button>
-      </div>
-      <div class="log-list" id="log-list"></div>
-    </section>
-
-  </main>
-
-  <!-- ── Assign Modal ─────────────────────────────────────── -->
-  <div id="assign-modal" class="modal hidden">
-    <div class="modal-backdrop" id="modal-backdrop"></div>
-    <div class="modal-box">
-      <div class="modal-header">
+  <!-- ── Assignment bottom sheet ── -->
+  <div id="assign-sheet" class="sheet hidden">
+    <div class="sheet-backdrop" onclick="ui.closeSheet()"></div>
+    <div class="sheet-box">
+      <div class="sheet-head">
         <div>
-          <div class="modal-title" id="modal-mission-title">Mission</div>
-          <div class="modal-subtitle">
-            Required Power: <strong id="modal-mission-req">0</strong> &nbsp;·&nbsp;
-            Reward: 💎 <strong id="modal-mission-reward">0</strong>
+          <div id="sheet-title" class="sheet-title"></div>
+          <div id="sheet-sub"   class="sheet-sub"></div>
+        </div>
+        <button class="btn-close" onclick="ui.closeSheet()">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="assign-grid">
+          <div>
+            <div class="col-title">Available</div>
+            <div id="sheet-avail"></div>
+          </div>
+          <div>
+            <div class="col-title">Assigned <span id="sheet-count">0</span></div>
+            <div id="sheet-assigned"></div>
           </div>
         </div>
-        <button class="modal-close" id="modal-close-btn">✕</button>
-      </div>
-
-      <div class="modal-cols">
-        <div class="modal-col">
-          <div class="modal-col-title">Available Hunters</div>
-          <div class="modal-hunter-list" id="modal-available"></div>
-        </div>
-        <div class="modal-arrow">→</div>
-        <div class="modal-col">
-          <div class="modal-col-title">Assigned (<span id="modal-assigned-count">0</span>)</div>
-          <div class="modal-hunter-list" id="modal-assigned"></div>
-        </div>
-      </div>
-
-      <div class="modal-footer">
         <div class="power-meter">
-          <div class="power-labels">
-            <span>Power: <strong id="modal-power-val">0</strong></span>
-            <span>Required: <strong id="modal-power-req">0</strong></span>
+          <div class="pm-labels">
+            <span>Power: <strong id="pm-val">0</strong></span>
+            <span>Required: <strong id="pm-req">0</strong></span>
           </div>
-          <div class="power-bar">
-            <div class="power-bar-fill" id="modal-power-fill"></div>
-          </div>
+          <div class="pm-bar"><div id="pm-fill" class="pm-fill"></div></div>
         </div>
-        <button id="modal-dispatch-btn" class="btn-primary" disabled>⚔ Dispatch Hunters</button>
+        <button id="dispatch-btn" class="btn-primary w-full" disabled>⚔ Dispatch Hunters</button>
       </div>
     </div>
   </div>
 
-  <!-- ── Game Over Modal ──────────────────────────────────── -->
-  <div id="endgame-modal" class="modal hidden">
-    <div class="modal-backdrop"></div>
-    <div class="modal-box endgame-box">
-      <h2 id="endgame-title">GAME OVER</h2>
-      <p id="endgame-message"></p>
-      <div id="endgame-stats"></div>
-      <button id="restart-btn" class="btn-primary">↺ Play Again</button>
+  <!-- ── Game over sheet ── -->
+  <div id="gameover" class="sheet hidden">
+    <div class="sheet-backdrop"></div>
+    <div class="sheet-box go-box">
+      <h2>💀 EARTH HAS FALLEN</h2>
+      <p>The demons have shattered humanity's last defenses.<br>The age of darkness begins.</p>
+      <div id="go-stats" class="go-stats"></div>
+      <button class="btn-primary w-full" onclick="startGame()">↺ Play Again</button>
     </div>
   </div>
 
-</div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/data.js"></script>
-<script src="js/state.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/main.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
