@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demon Hunt — Manager</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Header ──────────────────────────────────────────── -->
+  <header id="game-header">
+    <div class="header-brand">
+      <h1>⚔ DEMON HUNT</h1>
+      <span class="brand-sub">Earth Defense Command</span>
+    </div>
+    <div class="resources">
+      <div class="res-item">
+        <span class="res-icon">💎</span>
+        <span class="res-label">Shards</span>
+        <span class="res-value" id="res-shards">0</span>
+      </div>
+      <div class="res-item defense-item">
+        <span class="res-icon">🏰</span>
+        <span class="res-label">City Defense</span>
+        <span class="res-value" id="res-defense">100%</span>
+        <div class="defense-bar">
+          <div class="defense-bar-fill" id="defense-bar-fill" style="width:100%"></div>
+        </div>
+      </div>
+      <div class="res-item">
+        <span class="res-icon">📅</span>
+        <span class="res-label">Day</span>
+        <span class="res-value" id="res-day">1</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Navigation ──────────────────────────────────────── -->
+  <nav id="game-nav">
+    <button class="nav-btn active" data-tab="hunters">⚔ Hunters</button>
+    <button class="nav-btn" data-tab="missions">
+      🔥 Missions
+      <span id="mission-alert" class="alert-badge hidden">0</span>
+    </button>
+    <button class="nav-btn" data-tab="recruit">📋 Recruit</button>
+    <button class="nav-btn" data-tab="map">🗺 Montreal</button>
+    <button class="nav-btn" data-tab="log">📜 Log</button>
+  </nav>
+
+  <!-- ── Main content ─────────────────────────────────────── -->
+  <main id="game-main">
+
+    <!-- Hunters -->
+    <section id="tab-hunters" class="tab-content active">
+      <div class="tab-header">
+        <h2>Hunter Roster</h2>
+        <span class="count-pill" id="hunter-count">0 hunters</span>
+      </div>
+      <div class="card-grid" id="hunter-grid"></div>
+    </section>
+
+    <!-- Missions -->
+    <section id="tab-missions" class="tab-content">
+      <div class="tab-header">
+        <h2>Active Invasions</h2>
+      </div>
+      <div class="mission-list" id="mission-list"></div>
+    </section>
+
+    <!-- Recruit -->
+    <section id="tab-recruit" class="tab-content">
+      <div class="tab-header">
+        <h2>Recruitment Center</h2>
+        <button id="refresh-recruits-btn" class="btn-secondary">
+          🔄 Refresh <span class="refresh-cost">(💎 <span id="refresh-cost">200</span>)</span>
+        </button>
+      </div>
+      <div class="card-grid" id="recruit-grid"></div>
+    </section>
+
+    <!-- Montreal Map -->
+    <section id="tab-map" class="tab-content">
+      <div class="tab-header">
+        <h2>Montréal Invasion Map</h2>
+      </div>
+      <div class="map-wrapper">
+        <div class="map-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#cc2244;box-shadow:0 0 6px #cc2244"></div> Active invasion</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#3498db"></div> Mission in progress</div>
+          <div class="legend-item">Click a marker to assign hunters</div>
+        </div>
+        <div id="game-map"></div>
+      </div>
+    </section>
+
+    <!-- Log -->
+    <section id="tab-log" class="tab-content">
+      <div class="tab-header">
+        <h2>Mission Log</h2>
+        <button id="clear-log-btn" class="btn-secondary">Clear</button>
+      </div>
+      <div class="log-list" id="log-list"></div>
+    </section>
+
+  </main>
+
+  <!-- ── Assign Modal ─────────────────────────────────────── -->
+  <div id="assign-modal" class="modal hidden">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="modal-mission-title">Mission</div>
+          <div class="modal-subtitle">
+            Required Power: <strong id="modal-mission-req">0</strong> &nbsp;·&nbsp;
+            Reward: 💎 <strong id="modal-mission-reward">0</strong>
+          </div>
+        </div>
+        <button class="modal-close" id="modal-close-btn">✕</button>
+      </div>
+
+      <div class="modal-cols">
+        <div class="modal-col">
+          <div class="modal-col-title">Available Hunters</div>
+          <div class="modal-hunter-list" id="modal-available"></div>
+        </div>
+        <div class="modal-arrow">→</div>
+        <div class="modal-col">
+          <div class="modal-col-title">Assigned (<span id="modal-assigned-count">0</span>)</div>
+          <div class="modal-hunter-list" id="modal-assigned"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="power-meter">
+          <div class="power-labels">
+            <span>Power: <strong id="modal-power-val">0</strong></span>
+            <span>Required: <strong id="modal-power-req">0</strong></span>
+          </div>
+          <div class="power-bar">
+            <div class="power-bar-fill" id="modal-power-fill"></div>
+          </div>
+        </div>
+        <button id="modal-dispatch-btn" class="btn-primary" disabled>⚔ Dispatch Hunters</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Game Over Modal ──────────────────────────────────── -->
+  <div id="endgame-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-box endgame-box">
+      <h2 id="endgame-title">GAME OVER</h2>
+      <p id="endgame-message"></p>
+      <div id="endgame-stats"></div>
+      <button id="restart-btn" class="btn-primary">↺ Play Again</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/data.js"></script>
+<script src="js/state.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
